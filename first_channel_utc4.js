@@ -5,10 +5,12 @@
     window.plugin_first_channel_utc4_ready = true;
 
     var PLUGIN_ID = 'first_channel_utc4';
-    var PLUGIN_VERSION = '1.2.0';
+    var PLUGIN_VERSION = '1.3.0';
     var PLUGIN_TITLE = 'Первый канал UTC+4';
     var DDD_PACKAGE = 'top.rootu.dddplayer';
     var DEFAULT_UA = 'Mozilla/5.0 (Linux; Android 11; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+    var WINK_UA = 'WINK/1.130.1 (AndroidTV/9) HlsWinkPlayer';
+    var WINK_UA_ALT = 'WINK/1.40.3 (AndroidTV/9) HlsWinkPlayer';
 
     var STORAGE_KEYS = {
         source: 'first_ch_utc4_source',
@@ -26,81 +28,97 @@
 
     var SOURCES = [
         {
-            id: 'orbit_plus_4',
-            title: 'Первый канал HD (+4 Орбита · HLS)',
-            subtitle: 'Официальный поток 1tv.ru — Орбита +4 (через Android native + токен сессии)',
-            badge: '1tv.ru · +4',
-            type: '1tv_api',
-            format: 'hls',
-            channel: '1tv-orbit-plus-4',
-            fallbackChannel: '1tvch',
+            id: 'utc4_saratov',
+            title: 'Первый канал UTC+4 (МСК+1 · Саратов #1)',
+            subtitle: 'Прямой эфир точно по времени UTC+4 (Грузия, Самара, Саратов, Ереван, Баку)',
+            badge: 'UTC+4 · МСК+1',
+            type: 'direct',
+            url: 'https://rt-vlg-saratov-htlive.cdn.ngenix.net/hls/CH_R03_OTT_VLG_SARATOV_1TV/variant.m3u8',
             headers: {
-                'User-Agent': DEFAULT_UA
+                'User-Agent': WINK_UA
+            }
+        },
+        {
+            id: 'utc4_saratov_v2',
+            title: 'Первый канал UTC+4 (МСК+1 · Саратов #2)',
+            subtitle: 'Резервный HTTP-поток UTC+4 (Саратов v2)',
+            badge: 'UTC+4 · Резерв 2',
+            type: 'direct',
+            url: 'http://rt-vlg-saratov-htlive.cdn.ngenix.net/hls/CH_R03_OTT_VLG_SARATOV_1TV/variant.m3u8?version=2',
+            headers: {
+                'User-Agent': WINK_UA_ALT
+            }
+        },
+        {
+            id: 'utc4_saratov_r03',
+            title: 'Первый канал UTC+4 (МСК+1 · Саратов #3)',
+            subtitle: 'Запасной канал UTC+4 (CH_R03_1TV)',
+            badge: 'UTC+4 · Резерв 3',
+            type: 'direct',
+            url: 'https://rt-vlg-saratov-htlive.cdn.ngenix.net/hls/CH_R03_1TV/variant.m3u8',
+            headers: {
+                'User-Agent': WINK_UA
+            }
+        },
+        {
+            id: 'utc4_shift_from_plus2',
+            title: 'Первый канал UTC+4 (сдвиг -1ч от +2 Урал)',
+            subtitle: 'Эфир Урала (UTC+5) со сдвигом -1 час = ровно UTC+4',
+            badge: 'UTC+4 · Архив -1ч',
+            type: 'direct',
+            url: 'https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD_2/variant.m3u8?version=2&offset=-3600',
+            headers: {
+                'User-Agent': WINK_UA
+            }
+        },
+        {
+            id: 'utc4_shift_from_plus4',
+            title: 'Первый канал UTC+4 (сдвиг -3ч от +4 Сибирь)',
+            subtitle: 'Эфир +4 (UTC+7) со сдвигом -3 часа = ровно UTC+4',
+            badge: 'UTC+4 · Архив -3ч',
+            type: 'direct',
+            url: 'https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD_4/variant.m3u8?version=2&offset=-10800',
+            headers: {
+                'User-Agent': WINK_UA
             }
         },
         {
             id: 'orbit_plus_4_dash',
-            title: 'Первый канал HD (+4 Орбита · DASH / DDD)',
-            subtitle: 'Поток MPEG-DASH (.mpd) 1tv.ru — оптимально для DDD Video Player',
-            badge: 'DASH · +4',
-            type: '1tv_api',
-            format: 'mpd',
-            channel: '1tv-orbit-plus-4',
-            fallbackChannel: '1tvch-v1',
+            title: 'Первый канал +4 к МСК (UTC+7 · DASH)',
+            subtitle: 'Орбита +4 (Сибирь, на 3 часа впереди UTC+4), прямой DASH .mpd',
+            badge: 'МСК+4 · UTC+7',
+            type: 'direct',
+            url: 'https://edge3.1internet.tv/dash-live2/streams/1tv-orbit-plus-4/1tv-orbit-plus-4.mpd',
             headers: {
                 'User-Agent': DEFAULT_UA
+            }
+        },
+        {
+            id: 'orbit_plus_4_wink',
+            title: 'Первый канал +4 к МСК (UTC+7 · HLS)',
+            subtitle: 'Орбита +4 (Сибирь, на 3 часа впереди UTC+4)',
+            badge: 'МСК+4 · HLS',
+            type: 'direct',
+            url: 'https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD_4/variant.m3u8',
+            headers: {
+                'User-Agent': WINK_UA
             }
         },
         {
             id: 'msk',
-            title: 'Первый канал HD (Москва / МСК)',
-            subtitle: 'Основной эфир 1tv.ru (UTC+3)',
-            badge: '1tv.ru · HD',
-            type: '1tv_api',
-            format: 'hls',
-            channel: '1tvch',
-            fallbackChannel: '1tvch-v1',
-            headers: {
-                'User-Agent': DEFAULT_UA
-            }
-        },
-        {
-            id: 'europa_hd',
-            title: 'Первый канал Европа HD (без геоблока)',
-            subtitle: 'Открытый 1080p HLS-поток — работает за пределами РФ',
-            badge: '1080p · Открытый',
+            title: 'Первый канал (Москва · UTC+3)',
+            subtitle: 'Московский эфир (отстаёт от UTC+4 на 1 час)',
+            badge: 'МСК · UTC+3',
             type: 'direct',
-            url: 'https://streaming.thestream.cyou/live/210-req_offset_28000000-req_window_0_v5.m3u8',
+            url: 'https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD/variant.m3u8',
             headers: {
-                'User-Agent': DEFAULT_UA
-            }
-        },
-        {
-            id: 'open_ru_1',
-            title: 'Первый канал (открытый резерв #1)',
-            subtitle: 'Публичный HLS-поток без токенов и геоблока',
-            badge: 'Резерв · HLS',
-            type: 'direct',
-            url: 'http://45.153.24.78/1TV/index.m3u8',
-            headers: {
-                'User-Agent': DEFAULT_UA
-            }
-        },
-        {
-            id: 'open_ru_2',
-            title: 'Первый канал (открытый резерв #2)',
-            subtitle: 'Публичный HLS-поток (запасной сервер)',
-            badge: 'Резерв #2',
-            type: 'direct',
-            url: 'http://178.217.49.7/1/index.m3u8',
-            headers: {
-                'User-Agent': DEFAULT_UA
+                'User-Agent': WINK_UA
             }
         },
         {
             id: 'ge_1tv',
             title: 'Первый канал Грузия (1TV.ge · UTC+4)',
-            subtitle: 'Прямой открытый HLS-эфир в часовом поясе UTC+4',
+            subtitle: 'Грузинский Первый канал, прямой открытый эфир UTC+4',
             badge: '1TV.ge · UTC+4',
             type: 'direct',
             url: 'https://tv.cdn.xsg.ge/gpb-1tv/index.m3u8',
@@ -139,7 +157,6 @@
 
     function getPlayerMode() {
         var stored = Lampa.Storage.get(STORAGE_KEYS.player, '');
-        // Автомиграция старых/проблемных значений ('iptv', 'ddd_iptv') -> 'ddd' на Android
         if (!stored || stored === 'iptv' || stored === 'ddd_iptv') {
             return getDefaultPlayerMode();
         }
@@ -176,35 +193,6 @@
         };
     }
 
-    function applyProxy(url) {
-        var proxy = (Lampa.Storage.get(STORAGE_KEYS.proxy, '') || '').trim();
-        if (!proxy) return url;
-        if (proxy.slice(-1) === '=' || proxy.slice(-1) === '?') {
-            return proxy + encodeURIComponent(url);
-        }
-        return proxy + url;
-    }
-
-    function appendSessionToken(streamUrl, sessionToken, sessionExpire) {
-        if (!sessionToken) return streamUrl;
-
-        var rawToken = ('' + sessionToken).trim();
-        // Если токен из get_hls_session уже URL-кодирован (%2F, %2B, %3D), не ломаем Base64-подпись!
-        var safeToken = rawToken.indexOf('%') !== -1 ? rawToken : encodeURIComponent(rawToken);
-        var result = streamUrl;
-
-        if (sessionExpire && result.indexOf('e=') === -1) {
-            result += (result.indexOf('?') === -1 ? '?' : '&') + 'e=' + encodeURIComponent('' + sessionExpire);
-        }
-
-        if (result.indexOf('&s=') !== -1 || result.indexOf('?s=') !== -1) {
-            return result.replace(/([?&])s=[^&]*/, '$1s=' + safeToken);
-        }
-
-        var sep = result.indexOf('?') === -1 ? '?' : '&';
-        return result + sep + 's=' + safeToken;
-    }
-
     function findSourceById(id) {
         for (var i = 0; i < SOURCES.length; i++) {
             if (SOURCES[i].id === id) return SOURCES[i];
@@ -212,22 +200,16 @@
         return SOURCES[0];
     }
 
-    function getCustomUrl() {
-        return (Lampa.Storage.get(STORAGE_KEYS.customUrl, '') || '').trim();
+    function getSavedSourceId() {
+        var stored = Lampa.Storage.get(STORAGE_KEYS.source, 'utc4_saratov');
+        for (var i = 0; i < SOURCES.length; i++) {
+            if (SOURCES[i].id === stored) return stored;
+        }
+        return 'utc4_saratov';
     }
 
-    function parseJsonSafe(raw) {
-        if (raw && typeof raw === 'object') return raw;
-        if (typeof raw === 'string') {
-            var trimmed = raw.trim();
-            if (!trimmed) return null;
-            try {
-                return JSON.parse(trimmed);
-            } catch (e) {
-                return null;
-            }
-        }
-        return null;
+    function getCustomUrl() {
+        return (Lampa.Storage.get(STORAGE_KEYS.customUrl, '') || '').trim();
     }
 
     function cloneHeaders(headers) {
@@ -250,7 +232,6 @@
             }
         ];
 
-        var tz = formatTimeForOffset(getTzOffset());
         var customUrl = getCustomUrl();
 
         for (var i = 0; i < SOURCES.length; i++) {
@@ -264,7 +245,7 @@
 
             if (candidateUrl && candidateUrl !== currentUrl) {
                 items.push({
-                    title: src.title + ' · ' + tz.label,
+                    title: src.title,
                     url: candidateUrl,
                     headers: cloneHeaders(src.headers)
                 });
@@ -289,119 +270,12 @@
         return false;
     }
 
-    function requestJsonNoCors(url, timeoutMs, onOk, onErr) {
-        var net = new Lampa.Reguest();
-        net.timeout(timeoutMs || 10000);
-
-        var handleSuccess = function (raw) {
-            var parsed = parseJsonSafe(raw);
-            if (parsed) {
-                onOk(parsed);
-            } else {
-                onErr('Некорректный JSON-ответ от ' + url);
-            }
-        };
-
-        var reqParams = {
-            dataType: 'text',
-            headers: {
-                'User-Agent': DEFAULT_UA,
-                'Referer': 'https://www.1tv.ru/'
-            }
-        };
-
-        // На Android используем network.native (AndroidJS.httpReq) — запросы идут мимо WebView CORS!
-        if (typeof net.native === 'function') {
-            net.native(url, handleSuccess, function () {
-                // Фолбэк на silent, если native не сработал
-                var fallbackNet = new Lampa.Reguest();
-                fallbackNet.timeout(timeoutMs || 10000);
-                fallbackNet.silent(url, handleSuccess, onErr, false, { dataType: 'text' });
-            }, false, reqParams);
-        } else {
-            net.silent(url, handleSuccess, onErr, false, { dataType: 'text' });
-        }
-    }
-
-    function resolveOneTvStream(channelId, fallbackChannelId, preferredFormat, onSuccess, onError) {
-        var rnd = Math.floor(Math.random() * 100000) + 1;
-        var playlistUrl = applyProxy('https://stream.1tv.ru/api/playlist/' + channelId + '_as_array.json?r=' + rnd);
-
-        requestJsonNoCors(playlistUrl, 10000, function (data) {
-            var mpdList = data && data.mpd && data.mpd.length ? data.mpd : null;
-            var hlsList = data && data.hls && data.hls.length ? data.hls : null;
-
-            // Режим DASH (.mpd) для DDD Video Player — не требует get_hls_session
-            if (preferredFormat === 'mpd' && mpdList && mpdList[0]) {
-                var mpdUrl = mpdList[0];
-                if (mpdUrl.indexOf('georestrictions') !== -1) {
-                    onError('Поток 1tv.ru (DASH) ограничен по региону (геоблок). Попробуйте «Первый канал Европа HD» или «Открытый резерв».');
-                    return;
-                }
-                onSuccess(mpdUrl, 'DASH .mpd');
-                return;
-            }
-
-            var streamUrl = hlsList ? hlsList[0] : (mpdList ? mpdList[0] : '');
-
-            if (!streamUrl) {
-                if (fallbackChannelId && fallbackChannelId !== channelId) {
-                    Lampa.Noty.show('Орбита ' + channelId + ' недоступна, пробую ' + fallbackChannelId + '...');
-                    resolveOneTvStream(fallbackChannelId, null, preferredFormat, onSuccess, onError);
-                    return;
-                }
-                onError('Не удалось получить поток с 1tv.ru');
-                return;
-            }
-
-            if (streamUrl.indexOf('georestrictions') !== -1) {
-                onError('Поток 1tv.ru ограничен по региону (геоблок). Попробуйте «Первый канал Европа HD» или «Открытый резерв».');
-                return;
-            }
-
-            // Если попался .mpd (фолбэк), сессионный HLS-токен не нужен
-            if (streamUrl.indexOf('.mpd') !== -1 && streamUrl.indexOf('.m3u8') === -1) {
-                onSuccess(streamUrl, 'DASH .mpd');
-                return;
-            }
-
-            // Запрашиваем токен сессии отдельным native-запросом (без CORS!)
-            var sessionUrl = applyProxy('https://stream.1tv.ru/get_hls_session?r=' + rnd);
-            requestJsonNoCors(sessionUrl, 8000, function (sessionData) {
-                var token = sessionData && sessionData.s ? sessionData.s : '';
-                var expire = sessionData && sessionData.e ? sessionData.e : '';
-                if (token) {
-                    onSuccess(appendSessionToken(streamUrl, token, expire), 'HLS + s-токен');
-                } else if (mpdList && mpdList[0]) {
-                    onSuccess(mpdList[0], 'DASH .mpd (резерв)');
-                } else {
-                    onSuccess(streamUrl, 'HLS (без токена — возможен 403 за пределами РФ)');
-                }
-            }, function () {
-                if (mpdList && mpdList[0]) {
-                    onSuccess(mpdList[0], 'DASH .mpd (резерв)');
-                } else {
-                    onSuccess(streamUrl, 'HLS (не получен s-токен — попробуйте «Европа HD» или «DASH»)');
-                }
-            });
-        }, function () {
-            if (fallbackChannelId && fallbackChannelId !== channelId) {
-                Lampa.Noty.show('Поток ' + channelId + ' не отвечает, пробую резервный (' + fallbackChannelId + ')...');
-                resolveOneTvStream(fallbackChannelId, null, preferredFormat, onSuccess, onError);
-                return;
-            }
-            onError('Ошибка соединения с stream.1tv.ru. Попробуйте «Первый канал Европа HD» или укажите свою ссылку M3U8.');
-        });
-    }
-
     function launchPlayer(title, url, headers) {
         var playerMode = getPlayerMode();
         var onAndroid = isAndroidEnv();
         var useAndroidExternal = onAndroid && (playerMode === 'ddd' || playerMode === 'android');
         var playlistItems = buildDddPlaylist(title, url, headers);
 
-        // В Lampa Android: iptv=false -> используется основной внешний плеер (appPlayer = DDD Video Player),
-        // что предотвращает ошибку «Выбранный плеер не поддерживает воспроизведение этого видео» из-за отдельного tvPlayer.
         var playData = {
             title: title,
             url: url,
@@ -443,13 +317,11 @@
     }
 
     function playSource(source, onStatusChange) {
-        var tz = formatTimeForOffset(getTzOffset());
-        var titleWithTz = source.title + ' · ' + tz.label;
         var modeLabel = getPlayerModeLabel(getPlayerMode());
 
         if (source.type === 'direct') {
             if (onStatusChange) onStatusChange('Запуск в «' + modeLabel + '»: ' + source.title);
-            launchPlayer(titleWithTz, source.url, source.headers);
+            launchPlayer(source.title, source.url, source.headers);
             return;
         }
 
@@ -461,29 +333,7 @@
                 return;
             }
             if (onStatusChange) onStatusChange('Запуск своего потока в «' + modeLabel + '»...');
-            launchPlayer('Первый канал (' + tz.label + ')', customUrl, source.headers);
-            return;
-        }
-
-        if (source.type === '1tv_api') {
-            if (onStatusChange) onStatusChange('Получение ссылки эфира и токена с stream.1tv.ru...');
-            Lampa.Noty.show('Подключение к ' + source.title + '...');
-
-            resolveOneTvStream(
-                source.channel,
-                source.fallbackChannel,
-                source.format || 'hls',
-                function (finalUrl, infoLabel) {
-                    if (onStatusChange) {
-                        onStatusChange('Эфир готов [' + infoLabel + '] · ' + modeLabel + ' · ' + tz.shortTime + ' ' + tz.label);
-                    }
-                    launchPlayer(titleWithTz, finalUrl, source.headers);
-                },
-                function (errText) {
-                    if (onStatusChange) onStatusChange(errText);
-                    Lampa.Noty.show(errText);
-                }
-            );
+            launchPlayer('Первый канал UTC+4 (свой поток)', customUrl, source.headers);
         }
     }
 
@@ -539,7 +389,7 @@
 
             if (clockEl) clockEl.text(local.time);
             if (dateEl) dateEl.text(local.date + ' · ' + local.label);
-            if (mskEl) mskEl.text('Москва (UTC+3): ' + msk.shortTime);
+            if (mskEl) mskEl.text('Москва (UTC+3): ' + msk.shortTime + ' · UTC+4 = МСК+1');
         }
 
         function buildUI() {
@@ -547,7 +397,7 @@
 
             var tzOffset = getTzOffset();
             var tzSign = tzOffset >= 0 ? '+' : '';
-            var defaultSourceId = Lampa.Storage.get(STORAGE_KEYS.source, 'orbit_plus_4');
+            var defaultSourceId = getSavedSourceId();
             var customUrl = getCustomUrl();
             var playerLabel = getPlayerModeLabel(getPlayerMode());
 
@@ -556,8 +406,8 @@
                     '<div class="fc-utc4__brand">' +
                         '<div class="fc-utc4__logo">' + ICON_SVG + '</div>' +
                         '<div>' +
-                            '<div class="fc-utc4__title">Первый канал (UTC' + tzSign + tzOffset + ')</div>' +
-                            '<div class="fc-utc4__subtitle">Прямой эфир · Если 1tv.ru выдаёт 403 (геоблок РФ), выберите «Европа HD» или «Резерв»</div>' +
+                            '<div class="fc-utc4__title">Первый канал (UTC' + tzSign + tzOffset + ' · МСК+1)</div>' +
+                            '<div class="fc-utc4__subtitle">Первые 5 потоков идут точно по времени UTC+4 (на 1 час впереди Москвы)</div>' +
                             '<div class="fc-utc4__player-pill"></div>' +
                         '</div>' +
                     '</div>' +
@@ -574,7 +424,7 @@
             dateEl = hero.find('.fc-utc4__date');
             mskEl = hero.find('.fc-utc4__msk');
 
-            statusEl = $('<div class="fc-utc4__status">Готово к запуску. Нажмите OK на нужном потоке.</div>');
+            statusEl = $('<div class="fc-utc4__status">Выберите любой из верхних 5 потоков UTC+4 (МСК+1). Внутри DDD Video Player можно переключать их кнопками Влево/Вправо.</div>');
 
             var listTitle = $('<div class="fc-utc4__section-title">Доступные потоки</div>');
             var list = $('<div class="fc-utc4__list"></div>');
@@ -771,20 +621,22 @@
                 name: STORAGE_KEYS.source,
                 type: 'select',
                 values: {
-                    orbit_plus_4: 'Первый канал HD (+4 Орбита · HLS, 1tv.ru)',
-                    orbit_plus_4_dash: 'Первый канал HD (+4 Орбита · DASH / DDD)',
-                    msk: 'Первый канал HD (Москва / МСК, 1tv.ru)',
-                    europa_hd: 'Первый канал Европа HD (1080p, без геоблока)',
-                    open_ru_1: 'Первый канал (открытый резерв #1)',
-                    open_ru_2: 'Первый канал (открытый резерв #2)',
+                    utc4_saratov: 'Первый канал UTC+4 (МСК+1 · Саратов #1)',
+                    utc4_saratov_v2: 'Первый канал UTC+4 (МСК+1 · Саратов #2)',
+                    utc4_saratov_r03: 'Первый канал UTC+4 (МСК+1 · Саратов #3)',
+                    utc4_shift_from_plus2: 'Первый канал UTC+4 (сдвиг -1ч от +2 Урал)',
+                    utc4_shift_from_plus4: 'Первый канал UTC+4 (сдвиг -3ч от +4 Сибирь)',
+                    orbit_plus_4_dash: 'Первый канал +4 к МСК (UTC+7 · DASH)',
+                    orbit_plus_4_wink: 'Первый канал +4 к МСК (UTC+7 · HLS)',
+                    msk: 'Первый канал (Москва · UTC+3)',
                     ge_1tv: 'Первый канал Грузия (1TV.ge · UTC+4)',
                     custom: 'Свой поток (M3U8 / MPD)'
                 },
-                default: 'orbit_plus_4'
+                default: 'utc4_saratov'
             },
             field: {
                 name: 'Источник по умолчанию',
-                description: 'Какой поток запускать при автозапуске и выделять основным'
+                description: 'Для часового пояса UTC+4 (Грузия, Самара, Саратов, Ереван, Баку) выбирайте «UTC+4 (МСК+1)»'
             }
         });
 
@@ -810,10 +662,10 @@
                     '0': 'UTC+0',
                     '2': 'UTC+2',
                     '3': 'UTC+3 (Москва)',
-                    '4': 'UTC+4 (Самара / Тбилиси / Ереван / Баку / Дубай)',
+                    '4': 'UTC+4 (Грузия / Самара / Саратов / Ереван / Баку)',
                     '5': 'UTC+5 (Екатеринбург)',
                     '6': 'UTC+6 (Омск)',
-                    '7': 'UTC+7 (Красноярск / Орбита +4)',
+                    '7': 'UTC+7 (Красноярск / МСК+4)',
                     '8': 'UTC+8 (Иркутск)',
                     '9': 'UTC+9 (Якутск)',
                     '10': 'UTC+10 (Владивосток)'
@@ -836,21 +688,7 @@
             },
             field: {
                 name: 'Своя ссылка M3U8 / MPD',
-                description: 'Прямой URL потока Первого канала (+4 / UTC+4), если нужен собственный источник'
-            }
-        });
-
-        Lampa.SettingsApi.addParam({
-            component: PLUGIN_ID,
-            param: {
-                name: STORAGE_KEYS.proxy,
-                type: 'input',
-                values: '',
-                default: ''
-            },
-            field: {
-                name: 'CORS-прокси (опционально)',
-                description: 'Префикс прокси для API 1tv.ru при запуске в браузере (например, https://corsproxy.io/?url=)'
+                description: 'Прямой URL потока Первого канала, если нужен собственный источник'
             }
         });
 
@@ -868,7 +706,7 @@
             },
             field: {
                 name: 'Плеер для эфира',
-                description: 'На Android по умолчанию открывается через основной внешний плеер (DDD Video Player)'
+                description: 'На Android по умолчанию открывается через DDD Video Player'
             }
         });
     }
@@ -886,8 +724,7 @@
         button.on('hover:enter', function () {
             var autoplay = Lampa.Storage.get(STORAGE_KEYS.autoplay, false);
             if (autoplay) {
-                var selectedId = Lampa.Storage.get(STORAGE_KEYS.source, 'orbit_plus_4');
-                playSource(findSourceById(selectedId));
+                playSource(findSourceById(getSavedSourceId()));
                 return;
             }
 
@@ -908,7 +745,7 @@
                 type: 'other',
                 version: PLUGIN_VERSION,
                 name: PLUGIN_TITLE,
-                description: 'Прямой эфир Первого канала с поддержкой UTC+4, Орбиты +4 и DDD Video Player',
+                description: 'Прямой эфир Первого канала точно по времени UTC+4 (МСК+1) для DDD Video Player',
                 component: PLUGIN_ID
             };
         }
