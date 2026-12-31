@@ -5,7 +5,7 @@
     window.plugin_first_channel_utc4_ready = true;
 
     var PLUGIN_ID = 'first_channel_utc4';
-    var PLUGIN_VERSION = '1.3.0';
+    var PLUGIN_VERSION = '1.3.1';
     var PLUGIN_TITLE = 'Первый канал UTC+4';
     var DDD_PACKAGE = 'top.rootu.dddplayer';
     var DEFAULT_UA = 'Mozilla/5.0 (Linux; Android 11; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -28,10 +28,32 @@
 
     var SOURCES = [
         {
+            id: 'utc4_dmi3y',
+            title: 'Первый канал +1 (UTC+4 · без Wink)',
+            subtitle: 'Прямой поток +1 (МСК+1 / UTC+4), сторонний ретранслятор',
+            badge: 'UTC+4 · без Wink',
+            type: 'direct',
+            url: 'http://dmi3y-tv.ru/hls/DVB-T2/CH_1TV_1.m3u8',
+            headers: {
+                'User-Agent': 'ExoPlayer2/2.37'
+            }
+        },
+        {
+            id: 'utc4_ucom',
+            title: 'Первый канал (Армения Ucom · UTC+4)',
+            subtitle: 'Поток провайдера UTC+4 без заглушки Wink',
+            badge: 'UTC+4 · Ucom',
+            type: 'direct',
+            url: 'http://ott-cdn.ucom.am/s14/index.m3u8',
+            headers: {
+                'User-Agent': DEFAULT_UA
+            }
+        },
+        {
             id: 'utc4_saratov',
-            title: 'Первый канал UTC+4 (МСК+1 · Саратов #1)',
-            subtitle: 'Прямой эфир точно по времени UTC+4 (Грузия, Самара, Саратов, Ереван, Баку)',
-            badge: 'UTC+4 · МСК+1',
+            title: 'Первый канал UTC+4 (МСК+1 · Wink Саратов #1)',
+            subtitle: 'Точный эфир UTC+4 (нужен VPN РФ за пределами России)',
+            badge: 'UTC+4 · VPN РФ',
             type: 'direct',
             url: 'https://rt-vlg-saratov-htlive.cdn.ngenix.net/hls/CH_R03_OTT_VLG_SARATOV_1TV/variant.m3u8',
             headers: {
@@ -40,9 +62,9 @@
         },
         {
             id: 'utc4_saratov_v2',
-            title: 'Первый канал UTC+4 (МСК+1 · Саратов #2)',
-            subtitle: 'Резервный HTTP-поток UTC+4 (Саратов v2)',
-            badge: 'UTC+4 · Резерв 2',
+            title: 'Первый канал UTC+4 (МСК+1 · Wink Саратов #2)',
+            subtitle: 'Резерв UTC+4 (нужен VPN РФ за пределами России)',
+            badge: 'UTC+4 · VPN РФ',
             type: 'direct',
             url: 'http://rt-vlg-saratov-htlive.cdn.ngenix.net/hls/CH_R03_OTT_VLG_SARATOV_1TV/variant.m3u8?version=2',
             headers: {
@@ -50,21 +72,10 @@
             }
         },
         {
-            id: 'utc4_saratov_r03',
-            title: 'Первый канал UTC+4 (МСК+1 · Саратов #3)',
-            subtitle: 'Запасной канал UTC+4 (CH_R03_1TV)',
-            badge: 'UTC+4 · Резерв 3',
-            type: 'direct',
-            url: 'https://rt-vlg-saratov-htlive.cdn.ngenix.net/hls/CH_R03_1TV/variant.m3u8',
-            headers: {
-                'User-Agent': WINK_UA
-            }
-        },
-        {
             id: 'utc4_shift_from_plus2',
-            title: 'Первый канал UTC+4 (сдвиг -1ч от +2 Урал)',
-            subtitle: 'Эфир Урала (UTC+5) со сдвигом -1 час = ровно UTC+4',
-            badge: 'UTC+4 · Архив -1ч',
+            title: 'Первый канал UTC+4 (Wink сдвиг -1ч от +2 Урал)',
+            subtitle: 'Урал (UTC+5) со сдвигом -1ч = UTC+4 (нужен VPN РФ)',
+            badge: 'UTC+4 · VPN РФ',
             type: 'direct',
             url: 'https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD_2/variant.m3u8?version=2&offset=-3600',
             headers: {
@@ -72,47 +83,36 @@
             }
         },
         {
-            id: 'utc4_shift_from_plus4',
-            title: 'Первый канал UTC+4 (сдвиг -3ч от +4 Сибирь)',
-            subtitle: 'Эфир +4 (UTC+7) со сдвигом -3 часа = ровно UTC+4',
-            badge: 'UTC+4 · Архив -3ч',
+            id: 'rutube_hd',
+            title: 'Первый канал HD (Rutube · открытый)',
+            subtitle: 'Открытый HD-эфир через Rutube (МСК UTC+3, без заглушки Wink)',
+            badge: 'HD · Rutube',
             type: 'direct',
-            url: 'https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD_4/variant.m3u8?version=2&offset=-10800',
-            headers: {
-                'User-Agent': WINK_UA
-            }
-        },
-        {
-            id: 'orbit_plus_4_dash',
-            title: 'Первый канал +4 к МСК (UTC+7 · DASH)',
-            subtitle: 'Орбита +4 (Сибирь, на 3 часа впереди UTC+4), прямой DASH .mpd',
-            badge: 'МСК+4 · UTC+7',
-            type: 'direct',
-            url: 'https://edge3.1internet.tv/dash-live2/streams/1tv-orbit-plus-4/1tv-orbit-plus-4.mpd',
+            url: 'https://bl.rutube.ru/livestream/c58f502c7bb34a8fcdd976b221fca292/index.m3u8?s=1iltbAbbAZx8jJu647DwHA&e=2098703343&scheme=https',
             headers: {
                 'User-Agent': DEFAULT_UA
             }
         },
         {
-            id: 'orbit_plus_4_wink',
-            title: 'Первый канал +4 к МСК (UTC+7 · HLS)',
-            subtitle: 'Орбита +4 (Сибирь, на 3 часа впереди UTC+4)',
-            badge: 'МСК+4 · HLS',
+            id: 'smayl_hd',
+            title: 'Первый канал HD (открытый поток SMAYL)',
+            subtitle: 'Прямой открытый поток без Wink',
+            badge: 'HD · Открытый',
             type: 'direct',
-            url: 'https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD_4/variant.m3u8',
+            url: 'http://91.205.196.18:8000/play/a014',
             headers: {
-                'User-Agent': WINK_UA
+                'User-Agent': DEFAULT_UA
             }
         },
         {
-            id: 'msk',
-            title: 'Первый канал (Москва · UTC+3)',
-            subtitle: 'Московский эфир (отстаёт от UTC+4 на 1 час)',
-            badge: 'МСК · UTC+3',
+            id: 'europa_hd',
+            title: 'Первый канал Европа HD (без геоблока)',
+            subtitle: 'Международная версия 1080p (работает без VPN)',
+            badge: '1080p · Европа',
             type: 'direct',
-            url: 'https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD/variant.m3u8',
+            url: 'https://streaming.thestream.cyou/live/210-req_offset_28000000-req_window_0_v5.m3u8',
             headers: {
-                'User-Agent': WINK_UA
+                'User-Agent': DEFAULT_UA
             }
         },
         {
@@ -129,7 +129,7 @@
         {
             id: 'custom',
             title: 'Свой поток (M3U8 / MPD)',
-            subtitle: 'Воспроизвести ссылку из настроек плагина',
+            subtitle: 'Вставьте ссылку Первого канала +1 из вашего IPTV-плейлиста',
             badge: 'Свой URL',
             type: 'custom',
             headers: {
@@ -621,18 +621,18 @@
                 name: STORAGE_KEYS.source,
                 type: 'select',
                 values: {
-                    utc4_saratov: 'Первый канал UTC+4 (МСК+1 · Саратов #1)',
-                    utc4_saratov_v2: 'Первый канал UTC+4 (МСК+1 · Саратов #2)',
-                    utc4_saratov_r03: 'Первый канал UTC+4 (МСК+1 · Саратов #3)',
-                    utc4_shift_from_plus2: 'Первый канал UTC+4 (сдвиг -1ч от +2 Урал)',
-                    utc4_shift_from_plus4: 'Первый канал UTC+4 (сдвиг -3ч от +4 Сибирь)',
-                    orbit_plus_4_dash: 'Первый канал +4 к МСК (UTC+7 · DASH)',
-                    orbit_plus_4_wink: 'Первый канал +4 к МСК (UTC+7 · HLS)',
-                    msk: 'Первый канал (Москва · UTC+3)',
+                    utc4_dmi3y: 'Первый канал +1 (UTC+4 · без Wink)',
+                    utc4_ucom: 'Первый канал (Армения Ucom · UTC+4)',
+                    utc4_saratov: 'Первый канал UTC+4 (Wink Саратов #1 · VPN РФ)',
+                    utc4_saratov_v2: 'Первый канал UTC+4 (Wink Саратов #2 · VPN РФ)',
+                    utc4_shift_from_plus2: 'Первый канал UTC+4 (Wink сдвиг -1ч · VPN РФ)',
+                    rutube_hd: 'Первый канал HD (Rutube · открытый)',
+                    smayl_hd: 'Первый канал HD (SMAYL · открытый)',
+                    europa_hd: 'Первый канал Европа HD (без геоблока)',
                     ge_1tv: 'Первый канал Грузия (1TV.ge · UTC+4)',
                     custom: 'Свой поток (M3U8 / MPD)'
                 },
-                default: 'utc4_saratov'
+                default: 'utc4_dmi3y'
             },
             field: {
                 name: 'Источник по умолчанию',
