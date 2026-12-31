@@ -5,8 +5,10 @@
     window.plugin_first_channel_utc4_ready = true;
 
     var PLUGIN_ID = 'first_channel_utc4';
-    var PLUGIN_VERSION = '1.0.0';
+    var PLUGIN_VERSION = '1.1.0';
     var PLUGIN_TITLE = 'Первый канал UTC+4';
+    var DDD_PACKAGE = 'top.rootu.dddplayer';
+    var DEFAULT_UA = 'Mozilla/5.0 (Linux; Android 11; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
     var STORAGE_KEYS = {
         source: 'first_ch_utc4_source',
@@ -30,7 +32,12 @@
             badge: '1tv.ru · +4',
             type: '1tv_api',
             channel: '1tv-orbit-plus-4',
-            fallbackChannel: '1tvch'
+            fallbackChannel: '1tvch',
+            headers: {
+                'User-Agent': DEFAULT_UA,
+                'Referer': 'https://www.1tv.ru/',
+                'Origin': 'https://www.1tv.ru'
+            }
         },
         {
             id: 'orbit_plus_1',
@@ -39,7 +46,12 @@
             badge: 'UTC+4 · МСК+1',
             type: '1tv_api',
             channel: '1tv-orbit-plus-1',
-            fallbackChannel: '1tvch'
+            fallbackChannel: '1tvch',
+            headers: {
+                'User-Agent': DEFAULT_UA,
+                'Referer': 'https://www.1tv.ru/',
+                'Origin': 'https://www.1tv.ru'
+            }
         },
         {
             id: 'msk',
@@ -48,7 +60,12 @@
             badge: '1tv.ru · HD',
             type: '1tv_api',
             channel: '1tvch',
-            fallbackChannel: '1tvch-v1'
+            fallbackChannel: '1tvch-v1',
+            headers: {
+                'User-Agent': DEFAULT_UA,
+                'Referer': 'https://www.1tv.ru/',
+                'Origin': 'https://www.1tv.ru'
+            }
         },
         {
             id: 'ge_1tv',
@@ -56,14 +73,21 @@
             subtitle: 'Прямой открытый HLS-эфир в часовом поясе UTC+4',
             badge: '1TV.ge · UTC+4',
             type: 'direct',
-            url: 'https://tv.cdn.xsg.ge/gpb-1tv/index.m3u8'
+            url: 'https://tv.cdn.xsg.ge/gpb-1tv/index.m3u8',
+            headers: {
+                'User-Agent': DEFAULT_UA,
+                'Referer': 'https://1tv.ge/'
+            }
         },
         {
             id: 'custom',
             title: 'Свой поток (M3U8 / HLS)',
             subtitle: 'Воспроизвести ссылку из настроек плагина',
             badge: 'Свой URL',
-            type: 'custom'
+            type: 'custom',
+            headers: {
+                'User-Agent': DEFAULT_UA
+            }
         }
     ];
 
@@ -72,6 +96,32 @@
 
     function pad2(num) {
         return num < 10 ? '0' + num : '' + num;
+    }
+
+    function isAndroidEnv() {
+        var isPlatformAndroid = Lampa.Platform && typeof Lampa.Platform.is === 'function' && Lampa.Platform.is('android');
+        var hasAndroidJS = typeof window.AndroidJS !== 'undefined';
+        return Boolean(isPlatformAndroid || hasAndroidJS);
+    }
+
+    function getDefaultPlayerMode() {
+        return isAndroidEnv() ? 'ddd' : 'auto';
+    }
+
+    function getPlayerMode() {
+        var stored = Lampa.Storage.get(STORAGE_KEYS.player, '');
+        if (!stored || stored === 'iptv') {
+            return getDefaultPlayerMode();
+        }
+        return stored;
+    }
+
+    function getPlayerModeLabel(mode) {
+        if (mode === 'ddd') return 'DDD Video Player (Android)';
+        if (mode === 'ddd_iptv') return 'DDD Video Player · IPTV (Android)';
+        if (mode === 'android') return 'Внешний плеер Android';
+        if (mode === 'inner') return 'Встроенный плеер Lampa';
+        return 'Авто (из настроек Lampa)';
     }
 
     function getTzOffset() {
@@ -143,6 +193,65 @@
         return null;
     }
 
+    function cloneHeaders(headers) {
+        var out = {};
+        if (!headers) return out;
+        for (var key in headers) {
+            if (Object.prototype.hasOwnProperty.call(headers, key)) {
+                out[key] = headers[key];
+            }
+        }
+        return out;
+    }
+
+    function buildDddPlaylist(currentTitle, currentUrl, currentHeaders) {
+        var items = [
+            {
+                title: currentTitle,
+                url: currentUrl,
+                headers: cloneHeaders(currentHeaders)
+            }
+        ];
+
+        var tz = formatTimeForOffset(getTzOffset());
+        var customUrl = getCustomUrl();
+
+        for (var i = 0; i < SOURCES.length; i++) {
+            var src = SOURCES[i];
+            var candidateUrl = '';
+            if (src.type === 'direct') {
+                candidateUrl = src.url;
+            } else if (src.type === 'custom' && customUrl) {
+                candidateUrl = customUrl;
+            }
+
+            if (candidateUrl && candidateUrl !== currentUrl) {
+                items.push({
+                    title: src.title + ' · ' + tz.label,
+                    url: candidateUrl,
+                    headers: cloneHeaders(src.headers)
+                });
+            }
+        }
+
+        return items;
+    }
+
+    function resetAndroidPlayerChoice() {
+        if (Lampa.Android && typeof Lampa.Android.resetDefaultPlayer === 'function') {
+            Lampa.Android.resetDefaultPlayer();
+            Lampa.Noty.show('Выбор плеера Android сброшен. При запуске потока выберите DDD Video Player.');
+            return true;
+        }
+        if (typeof window.AndroidJS !== 'undefined' && typeof window.AndroidJS.clearDefaultPlayer === 'function') {
+            window.AndroidJS.clearDefaultPlayer();
+            Lampa.Noty.show('Выбор плеера Android сброшен. При запуске потока выберите DDD Video Player.');
+            return true;
+        }
+        Lampa.Noty.show('Сброс внешнего плеера доступен только в приложении Lampa на Android.');
+        return false;
+    }
+
     function resolveOneTvStream(network, channelId, fallbackChannelId, onSuccess, onError) {
         var rnd = Math.floor(Math.random() * 100000) + 1;
         var playlistUrl = applyProxy('https://stream.1tv.ru/api/playlist/' + channelId + '_as_array.json?r=' + rnd);
@@ -176,7 +285,6 @@
                 var token = sessionData && sessionData.s ? sessionData.s : '';
                 onSuccess(appendSessionToken(streamUrl, token));
             }, function () {
-                // Если get_hls_session не ответил, пробуем воспроизвести базовый URL
                 onSuccess(streamUrl);
             });
         }, function () {
@@ -189,39 +297,73 @@
         });
     }
 
-    function launchPlayer(title, url, allPlaylistItems) {
-        var playerMode = Lampa.Storage.get(STORAGE_KEYS.player, 'iptv');
-        if (Lampa.Player && typeof Lampa.Player.runas === 'function') {
-            if (playerMode === 'iptv') {
-                Lampa.Player.runas(Lampa.Storage.field('player_iptv') || 'inner');
-            } else {
-                Lampa.Player.runas(playerMode);
-            }
-        }
+    function launchPlayer(title, url, headers) {
+        var playerMode = getPlayerMode();
+        var onAndroid = isAndroidEnv();
+        var isDddMode = playerMode === 'ddd' || playerMode === 'ddd_iptv';
+        var useAndroidExternal = onAndroid && (isDddMode || playerMode === 'android');
+        var playlistItems = buildDddPlaylist(title, url, headers);
 
+        // Для DDD Video Player в Lampa Android:
+        // - режим 'ddd': iptv=false -> Lampa открывает основной внешний плеер (appPlayer = DDD Video Player)
+        // - режим 'ddd_iptv': iptv=true -> Lampa использует отдельный слот ТВ-плеера (tvPlayer)
+        // Передаём headers, thumbnail и playlist прямо в playData, чтобы MainActivity.configureDddPlayerIntent
+        // передал их в top.rootu.dddplayer (video_list, title, headers, thumbnail).
         var playData = {
             title: title,
             url: url,
-            iptv: true,
-            need_check_live_stream: true
+            headers: cloneHeaders(headers),
+            playlist: playlistItems
         };
+
+        if (playerMode === 'ddd') {
+            playData.iptv = false;
+            playData.need_check_live_stream = false;
+            playData.player_package = DDD_PACKAGE;
+        } else if (playerMode === 'ddd_iptv') {
+            playData.iptv = true;
+            playData.need_check_live_stream = true;
+            playData.player_package = DDD_PACKAGE;
+        } else {
+            playData.iptv = true;
+            playData.need_check_live_stream = true;
+        }
+
+        // Если AndroidJS доступен напрямую, но Lampa.Platform.is('android') не сработал (некоторые WebView-форки),
+        // вызываем AndroidJS.openPlayer напрямую, чтобы гарантированно передать поток в DDD Video Player.
+        var platformIsAndroid = Lampa.Platform && typeof Lampa.Platform.is === 'function' && Lampa.Platform.is('android');
+        if (useAndroidExternal && !platformIsAndroid && typeof window.AndroidJS !== 'undefined' && typeof window.AndroidJS.openPlayer === 'function') {
+            window.AndroidJS.openPlayer(url, JSON.stringify(playData));
+            return;
+        }
+
+        if (Lampa.Player && typeof Lampa.Player.runas === 'function') {
+            if (useAndroidExternal) {
+                Lampa.Player.runas('android');
+            } else if (playerMode === 'inner') {
+                Lampa.Player.runas('inner');
+            } else {
+                // Режим 'auto': учитываем настройки самой Lampa (player / player_iptv)
+                var lampaPlayer = Lampa.Storage.field('player_iptv') || Lampa.Storage.field('player') || 'inner';
+                Lampa.Player.runas(lampaPlayer);
+            }
+        }
 
         Lampa.Player.play(playData);
 
-        if (allPlaylistItems && allPlaylistItems.length) {
-            Lampa.Player.playlist(allPlaylistItems);
-        } else {
-            Lampa.Player.playlist([playData]);
+        if (Lampa.Player && typeof Lampa.Player.playlist === 'function') {
+            Lampa.Player.playlist(playlistItems);
         }
     }
 
     function playSource(source, onStatusChange) {
         var tz = formatTimeForOffset(getTzOffset());
         var titleWithTz = source.title + ' · ' + tz.label;
+        var modeLabel = getPlayerModeLabel(getPlayerMode());
 
         if (source.type === 'direct') {
-            if (onStatusChange) onStatusChange('Запуск эфира: ' + source.title);
-            launchPlayer(titleWithTz, source.url);
+            if (onStatusChange) onStatusChange('Запуск в «' + modeLabel + '»: ' + source.title);
+            launchPlayer(titleWithTz, source.url, source.headers);
             return;
         }
 
@@ -232,8 +374,8 @@
                 if (onStatusChange) onStatusChange('Своя ссылка M3U8 не настроена');
                 return;
             }
-            if (onStatusChange) onStatusChange('Запуск своего потока...');
-            launchPlayer('Первый канал (' + tz.label + ')', customUrl);
+            if (onStatusChange) onStatusChange('Запуск своего потока в «' + modeLabel + '»...');
+            launchPlayer('Первый канал (' + tz.label + ')', customUrl, source.headers);
             return;
         }
 
@@ -247,8 +389,8 @@
                 source.channel,
                 source.fallbackChannel,
                 function (finalUrl) {
-                    if (onStatusChange) onStatusChange('Эфир готов · ' + tz.shortTime + ' ' + tz.label);
-                    launchPlayer(titleWithTz, finalUrl);
+                    if (onStatusChange) onStatusChange('Эфир готов (' + modeLabel + ') · ' + tz.shortTime + ' ' + tz.label);
+                    launchPlayer(titleWithTz, finalUrl, source.headers);
                 },
                 function (errText) {
                     if (onStatusChange) onStatusChange(errText);
@@ -268,6 +410,7 @@
             '.fc-utc4__logo { width: 3.6em; height: 3.6em; border-radius: 0.8em; background: rgba(255, 255, 255, 0.12); display: flex; align-items: center; justify-content: center; font-size: 1.4em; font-weight: 700; color: #fff; flex-shrink: 0; }' +
             '.fc-utc4__title { font-size: 1.8em; font-weight: 700; margin-bottom: 0.2em; }' +
             '.fc-utc4__subtitle { font-size: 1em; color: rgba(255, 255, 255, 0.72); }' +
+            '.fc-utc4__player-pill { display: inline-block; margin-top: 0.55em; padding: 0.25em 0.7em; border-radius: 0.4em; background: rgba(255, 255, 255, 0.14); font-size: 0.85em; font-weight: 600; color: #fff; }' +
             '.fc-utc4__clock-box { text-align: right; }' +
             '.fc-utc4__clock { font-size: 2.4em; font-weight: 700; letter-spacing: 0.04em; line-height: 1.1; }' +
             '.fc-utc4__date { font-size: 0.95em; color: rgba(255, 255, 255, 0.75); margin-top: 0.25em; }' +
@@ -319,6 +462,7 @@
             var tzSign = tzOffset >= 0 ? '+' : '';
             var defaultSourceId = Lampa.Storage.get(STORAGE_KEYS.source, 'orbit_plus_4');
             var customUrl = getCustomUrl();
+            var playerLabel = getPlayerModeLabel(getPlayerMode());
 
             var hero = $(
                 '<div class="fc-utc4__hero">' +
@@ -327,6 +471,7 @@
                         '<div>' +
                             '<div class="fc-utc4__title">Первый канал (UTC' + tzSign + tzOffset + ')</div>' +
                             '<div class="fc-utc4__subtitle">Прямой эфир · Выберите поток или настройте свою M3U8-ссылку</div>' +
+                            '<div class="fc-utc4__player-pill"></div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="fc-utc4__clock-box">' +
@@ -337,6 +482,7 @@
                 '</div>'
             );
 
+            hero.find('.fc-utc4__player-pill').text('Плеер: ' + playerLabel);
             clockEl = hero.find('.fc-utc4__clock');
             dateEl = hero.find('.fc-utc4__date');
             mskEl = hero.find('.fc-utc4__msk');
@@ -433,6 +579,21 @@
 
             actions.append(btnCustomUrl);
             actions.append(btnSettings);
+
+            if (isAndroidEnv()) {
+                var btnSelectDdd = $('<div class="fc-utc4__btn selector">Выбрать плеер Android (DDD)</div>');
+                btnSelectDdd.on('hover:focus', function () {
+                    lastFocus = btnSelectDdd[0];
+                    scroll.update(btnSelectDdd, true);
+                });
+                btnSelectDdd.on('hover:enter', function () {
+                    Lampa.Storage.set(STORAGE_KEYS.player, 'ddd');
+                    resetAndroidPlayerChoice();
+                    buildUI();
+                    Lampa.Controller.toggle('content');
+                });
+                actions.append(btnSelectDdd);
+            }
 
             html.append(hero);
             html.append(statusEl);
@@ -609,15 +770,16 @@
                 name: STORAGE_KEYS.player,
                 type: 'select',
                 values: {
-                    iptv: 'Как в настройках IPTV Lampa',
-                    inner: 'Встроенный плеер Lampa',
-                    android: 'Системный / внешний плеер (Android)'
+                    ddd: 'DDD Video Player (Android — основной плеер)',
+                    ddd_iptv: 'DDD Video Player (Android — отдельный ТВ-плеер)',
+                    auto: 'Авто (как в настройках Lampa)',
+                    inner: 'Встроенный плеер Lampa'
                 },
-                default: 'iptv'
+                default: getDefaultPlayerMode()
             },
             field: {
                 name: 'Плеер для эфира',
-                description: 'Через какой плеер запускать трансляцию'
+                description: 'На Android по умолчанию открывается через DDD Video Player с передачей заголовков и плейлиста'
             }
         });
     }
@@ -657,7 +819,7 @@
                 type: 'other',
                 version: PLUGIN_VERSION,
                 name: PLUGIN_TITLE,
-                description: 'Прямой эфир Первого канала с поддержкой UTC+4 и Орбиты +4',
+                description: 'Прямой эфир Первого канала с поддержкой UTC+4, Орбиты +4 и DDD Video Player',
                 component: PLUGIN_ID
             };
         }
