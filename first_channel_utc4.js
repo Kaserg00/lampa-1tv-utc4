@@ -5,7 +5,7 @@
     window.plugin_first_channel_utc4_ready = true;
 
     var PLUGIN_ID = 'first_channel_utc4';
-    var PLUGIN_VERSION = '1.1.0';
+    var PLUGIN_VERSION = '1.2.0';
     var PLUGIN_TITLE = 'Первый канал UTC+4';
     var DDD_PACKAGE = 'top.rootu.dddplayer';
     var DEFAULT_UA = 'Mozilla/5.0 (Linux; Android 11; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -27,30 +27,28 @@
     var SOURCES = [
         {
             id: 'orbit_plus_4',
-            title: 'Первый канал HD (+4 Орбита)',
-            subtitle: 'Официальный поток 1tv.ru — Орбита +4 (МСК+4)',
+            title: 'Первый канал HD (+4 Орбита · HLS)',
+            subtitle: 'Официальный поток 1tv.ru — Орбита +4 (через Android native + токен сессии)',
             badge: '1tv.ru · +4',
             type: '1tv_api',
+            format: 'hls',
             channel: '1tv-orbit-plus-4',
             fallbackChannel: '1tvch',
             headers: {
-                'User-Agent': DEFAULT_UA,
-                'Referer': 'https://www.1tv.ru/',
-                'Origin': 'https://www.1tv.ru'
+                'User-Agent': DEFAULT_UA
             }
         },
         {
-            id: 'orbit_plus_1',
-            title: 'Первый канал HD (UTC+4 / МСК+1)',
-            subtitle: 'Часовой пояс UTC+4 (Самара, Тбилиси, Ереван, Баку)',
-            badge: 'UTC+4 · МСК+1',
+            id: 'orbit_plus_4_dash',
+            title: 'Первый канал HD (+4 Орбита · DASH / DDD)',
+            subtitle: 'Поток MPEG-DASH (.mpd) 1tv.ru — оптимально для DDD Video Player',
+            badge: 'DASH · +4',
             type: '1tv_api',
-            channel: '1tv-orbit-plus-1',
-            fallbackChannel: '1tvch',
+            format: 'mpd',
+            channel: '1tv-orbit-plus-4',
+            fallbackChannel: '1tvch-v1',
             headers: {
-                'User-Agent': DEFAULT_UA,
-                'Referer': 'https://www.1tv.ru/',
-                'Origin': 'https://www.1tv.ru'
+                'User-Agent': DEFAULT_UA
             }
         },
         {
@@ -59,29 +57,60 @@
             subtitle: 'Основной эфир 1tv.ru (UTC+3)',
             badge: '1tv.ru · HD',
             type: '1tv_api',
+            format: 'hls',
             channel: '1tvch',
             fallbackChannel: '1tvch-v1',
             headers: {
-                'User-Agent': DEFAULT_UA,
-                'Referer': 'https://www.1tv.ru/',
-                'Origin': 'https://www.1tv.ru'
+                'User-Agent': DEFAULT_UA
+            }
+        },
+        {
+            id: 'europa_hd',
+            title: 'Первый канал Европа HD (без геоблока)',
+            subtitle: 'Открытый 1080p HLS-поток — работает за пределами РФ',
+            badge: '1080p · Открытый',
+            type: 'direct',
+            url: 'https://streaming.thestream.cyou/live/210-req_offset_28000000-req_window_0_v5.m3u8',
+            headers: {
+                'User-Agent': DEFAULT_UA
+            }
+        },
+        {
+            id: 'open_ru_1',
+            title: 'Первый канал (открытый резерв #1)',
+            subtitle: 'Публичный HLS-поток без токенов и геоблока',
+            badge: 'Резерв · HLS',
+            type: 'direct',
+            url: 'http://45.153.24.78/1TV/index.m3u8',
+            headers: {
+                'User-Agent': DEFAULT_UA
+            }
+        },
+        {
+            id: 'open_ru_2',
+            title: 'Первый канал (открытый резерв #2)',
+            subtitle: 'Публичный HLS-поток (запасной сервер)',
+            badge: 'Резерв #2',
+            type: 'direct',
+            url: 'http://178.217.49.7/1/index.m3u8',
+            headers: {
+                'User-Agent': DEFAULT_UA
             }
         },
         {
             id: 'ge_1tv',
-            title: 'Первый канал Грузия (1TV.ge)',
+            title: 'Первый канал Грузия (1TV.ge · UTC+4)',
             subtitle: 'Прямой открытый HLS-эфир в часовом поясе UTC+4',
             badge: '1TV.ge · UTC+4',
             type: 'direct',
             url: 'https://tv.cdn.xsg.ge/gpb-1tv/index.m3u8',
             headers: {
-                'User-Agent': DEFAULT_UA,
-                'Referer': 'https://1tv.ge/'
+                'User-Agent': DEFAULT_UA
             }
         },
         {
             id: 'custom',
-            title: 'Свой поток (M3U8 / HLS)',
+            title: 'Свой поток (M3U8 / MPD)',
             subtitle: 'Воспроизвести ссылку из настроек плагина',
             badge: 'Свой URL',
             type: 'custom',
@@ -110,16 +139,15 @@
 
     function getPlayerMode() {
         var stored = Lampa.Storage.get(STORAGE_KEYS.player, '');
-        if (!stored || stored === 'iptv') {
+        // Автомиграция старых/проблемных значений ('iptv', 'ddd_iptv') -> 'ddd' на Android
+        if (!stored || stored === 'iptv' || stored === 'ddd_iptv') {
             return getDefaultPlayerMode();
         }
         return stored;
     }
 
     function getPlayerModeLabel(mode) {
-        if (mode === 'ddd') return 'DDD Video Player (Android)';
-        if (mode === 'ddd_iptv') return 'DDD Video Player · IPTV (Android)';
-        if (mode === 'android') return 'Внешний плеер Android';
+        if (mode === 'ddd' || mode === 'android') return 'DDD Video Player (Android)';
         if (mode === 'inner') return 'Встроенный плеер Lampa';
         return 'Авто (из настроек Lampa)';
     }
@@ -157,17 +185,24 @@
         return proxy + url;
     }
 
-    function appendSessionToken(streamUrl, sessionToken) {
+    function appendSessionToken(streamUrl, sessionToken, sessionExpire) {
         if (!sessionToken) return streamUrl;
-        var decoded = sessionToken;
-        try {
-            decoded = decodeURIComponent(sessionToken);
-        } catch (e) {
-            decoded = sessionToken;
+
+        var rawToken = ('' + sessionToken).trim();
+        // Если токен из get_hls_session уже URL-кодирован (%2F, %2B, %3D), не ломаем Base64-подпись!
+        var safeToken = rawToken.indexOf('%') !== -1 ? rawToken : encodeURIComponent(rawToken);
+        var result = streamUrl;
+
+        if (sessionExpire && result.indexOf('e=') === -1) {
+            result += (result.indexOf('?') === -1 ? '?' : '&') + 'e=' + encodeURIComponent('' + sessionExpire);
         }
-        var encoded = encodeURIComponent(decoded).replace(/%2F/gi, '/').replace(/%3A/gi, ':');
-        var sep = streamUrl.indexOf('?') === -1 ? '?' : '&';
-        return streamUrl + sep + 's=' + encoded;
+
+        if (result.indexOf('&s=') !== -1 || result.indexOf('?s=') !== -1) {
+            return result.replace(/([?&])s=[^&]*/, '$1s=' + safeToken);
+        }
+
+        var sep = result.indexOf('?') === -1 ? '?' : '&';
+        return result + sep + 's=' + safeToken;
     }
 
     function findSourceById(id) {
@@ -184,8 +219,10 @@
     function parseJsonSafe(raw) {
         if (raw && typeof raw === 'object') return raw;
         if (typeof raw === 'string') {
+            var trimmed = raw.trim();
+            if (!trimmed) return null;
             try {
-                return JSON.parse(raw);
+                return JSON.parse(trimmed);
             } catch (e) {
                 return null;
             }
@@ -252,63 +289,119 @@
         return false;
     }
 
-    function resolveOneTvStream(network, channelId, fallbackChannelId, onSuccess, onError) {
+    function requestJsonNoCors(url, timeoutMs, onOk, onErr) {
+        var net = new Lampa.Reguest();
+        net.timeout(timeoutMs || 10000);
+
+        var handleSuccess = function (raw) {
+            var parsed = parseJsonSafe(raw);
+            if (parsed) {
+                onOk(parsed);
+            } else {
+                onErr('Некорректный JSON-ответ от ' + url);
+            }
+        };
+
+        var reqParams = {
+            dataType: 'text',
+            headers: {
+                'User-Agent': DEFAULT_UA,
+                'Referer': 'https://www.1tv.ru/'
+            }
+        };
+
+        // На Android используем network.native (AndroidJS.httpReq) — запросы идут мимо WebView CORS!
+        if (typeof net.native === 'function') {
+            net.native(url, handleSuccess, function () {
+                // Фолбэк на silent, если native не сработал
+                var fallbackNet = new Lampa.Reguest();
+                fallbackNet.timeout(timeoutMs || 10000);
+                fallbackNet.silent(url, handleSuccess, onErr, false, { dataType: 'text' });
+            }, false, reqParams);
+        } else {
+            net.silent(url, handleSuccess, onErr, false, { dataType: 'text' });
+        }
+    }
+
+    function resolveOneTvStream(channelId, fallbackChannelId, preferredFormat, onSuccess, onError) {
         var rnd = Math.floor(Math.random() * 100000) + 1;
         var playlistUrl = applyProxy('https://stream.1tv.ru/api/playlist/' + channelId + '_as_array.json?r=' + rnd);
 
-        network.clear();
-        network.timeout(10000);
-        network.silent(playlistUrl, function (raw) {
-            var data = parseJsonSafe(raw);
+        requestJsonNoCors(playlistUrl, 10000, function (data) {
+            var mpdList = data && data.mpd && data.mpd.length ? data.mpd : null;
             var hlsList = data && data.hls && data.hls.length ? data.hls : null;
-            var streamUrl = hlsList ? hlsList[0] : '';
+
+            // Режим DASH (.mpd) для DDD Video Player — не требует get_hls_session
+            if (preferredFormat === 'mpd' && mpdList && mpdList[0]) {
+                var mpdUrl = mpdList[0];
+                if (mpdUrl.indexOf('georestrictions') !== -1) {
+                    onError('Поток 1tv.ru (DASH) ограничен по региону (геоблок). Попробуйте «Первый канал Европа HD» или «Открытый резерв».');
+                    return;
+                }
+                onSuccess(mpdUrl, 'DASH .mpd');
+                return;
+            }
+
+            var streamUrl = hlsList ? hlsList[0] : (mpdList ? mpdList[0] : '');
 
             if (!streamUrl) {
                 if (fallbackChannelId && fallbackChannelId !== channelId) {
-                    Lampa.Noty.show('Орбита ' + channelId + ' недоступна, переключаюсь на ' + fallbackChannelId + '...');
-                    resolveOneTvStream(network, fallbackChannelId, null, onSuccess, onError);
+                    Lampa.Noty.show('Орбита ' + channelId + ' недоступна, пробую ' + fallbackChannelId + '...');
+                    resolveOneTvStream(fallbackChannelId, null, preferredFormat, onSuccess, onError);
                     return;
                 }
-                onError('Не удалось получить HLS-поток с 1tv.ru');
+                onError('Не удалось получить поток с 1tv.ru');
                 return;
             }
 
             if (streamUrl.indexOf('georestrictions') !== -1) {
-                onError('Поток 1tv.ru ограничен по региону (геоблок). Укажите свою ссылку M3U8 в настройках или используйте VPN.');
+                onError('Поток 1tv.ru ограничен по региону (геоблок). Попробуйте «Первый канал Европа HD» или «Открытый резерв».');
                 return;
             }
 
-            var sessionUrl = applyProxy('https://stream.1tv.ru/get_hls_session');
-            network.timeout(8000);
-            network.silent(sessionUrl, function (sessionRaw) {
-                var sessionData = parseJsonSafe(sessionRaw);
+            // Если попался .mpd (фолбэк), сессионный HLS-токен не нужен
+            if (streamUrl.indexOf('.mpd') !== -1 && streamUrl.indexOf('.m3u8') === -1) {
+                onSuccess(streamUrl, 'DASH .mpd');
+                return;
+            }
+
+            // Запрашиваем токен сессии отдельным native-запросом (без CORS!)
+            var sessionUrl = applyProxy('https://stream.1tv.ru/get_hls_session?r=' + rnd);
+            requestJsonNoCors(sessionUrl, 8000, function (sessionData) {
                 var token = sessionData && sessionData.s ? sessionData.s : '';
-                onSuccess(appendSessionToken(streamUrl, token));
+                var expire = sessionData && sessionData.e ? sessionData.e : '';
+                if (token) {
+                    onSuccess(appendSessionToken(streamUrl, token, expire), 'HLS + s-токен');
+                } else if (mpdList && mpdList[0]) {
+                    onSuccess(mpdList[0], 'DASH .mpd (резерв)');
+                } else {
+                    onSuccess(streamUrl, 'HLS (без токена — возможен 403 за пределами РФ)');
+                }
             }, function () {
-                onSuccess(streamUrl);
+                if (mpdList && mpdList[0]) {
+                    onSuccess(mpdList[0], 'DASH .mpd (резерв)');
+                } else {
+                    onSuccess(streamUrl, 'HLS (не получен s-токен — попробуйте «Европа HD» или «DASH»)');
+                }
             });
         }, function () {
             if (fallbackChannelId && fallbackChannelId !== channelId) {
                 Lampa.Noty.show('Поток ' + channelId + ' не отвечает, пробую резервный (' + fallbackChannelId + ')...');
-                resolveOneTvStream(network, fallbackChannelId, null, onSuccess, onError);
+                resolveOneTvStream(fallbackChannelId, null, preferredFormat, onSuccess, onError);
                 return;
             }
-            onError('Ошибка соединения с stream.1tv.ru. Проверьте интернет или укажите CORS-прокси / свою ссылку M3U8 в настройках.');
+            onError('Ошибка соединения с stream.1tv.ru. Попробуйте «Первый канал Европа HD» или укажите свою ссылку M3U8.');
         });
     }
 
     function launchPlayer(title, url, headers) {
         var playerMode = getPlayerMode();
         var onAndroid = isAndroidEnv();
-        var isDddMode = playerMode === 'ddd' || playerMode === 'ddd_iptv';
-        var useAndroidExternal = onAndroid && (isDddMode || playerMode === 'android');
+        var useAndroidExternal = onAndroid && (playerMode === 'ddd' || playerMode === 'android');
         var playlistItems = buildDddPlaylist(title, url, headers);
 
-        // Для DDD Video Player в Lampa Android:
-        // - режим 'ddd': iptv=false -> Lampa открывает основной внешний плеер (appPlayer = DDD Video Player)
-        // - режим 'ddd_iptv': iptv=true -> Lampa использует отдельный слот ТВ-плеера (tvPlayer)
-        // Передаём headers, thumbnail и playlist прямо в playData, чтобы MainActivity.configureDddPlayerIntent
-        // передал их в top.rootu.dddplayer (video_list, title, headers, thumbnail).
+        // В Lampa Android: iptv=false -> используется основной внешний плеер (appPlayer = DDD Video Player),
+        // что предотвращает ошибку «Выбранный плеер не поддерживает воспроизведение этого видео» из-за отдельного tvPlayer.
         var playData = {
             title: title,
             url: url,
@@ -316,21 +409,15 @@
             playlist: playlistItems
         };
 
-        if (playerMode === 'ddd') {
+        if (useAndroidExternal) {
             playData.iptv = false;
             playData.need_check_live_stream = false;
-            playData.player_package = DDD_PACKAGE;
-        } else if (playerMode === 'ddd_iptv') {
-            playData.iptv = true;
-            playData.need_check_live_stream = true;
             playData.player_package = DDD_PACKAGE;
         } else {
             playData.iptv = true;
             playData.need_check_live_stream = true;
         }
 
-        // Если AndroidJS доступен напрямую, но Lampa.Platform.is('android') не сработал (некоторые WebView-форки),
-        // вызываем AndroidJS.openPlayer напрямую, чтобы гарантированно передать поток в DDD Video Player.
         var platformIsAndroid = Lampa.Platform && typeof Lampa.Platform.is === 'function' && Lampa.Platform.is('android');
         if (useAndroidExternal && !platformIsAndroid && typeof window.AndroidJS !== 'undefined' && typeof window.AndroidJS.openPlayer === 'function') {
             window.AndroidJS.openPlayer(url, JSON.stringify(playData));
@@ -343,8 +430,7 @@
             } else if (playerMode === 'inner') {
                 Lampa.Player.runas('inner');
             } else {
-                // Режим 'auto': учитываем настройки самой Lampa (player / player_iptv)
-                var lampaPlayer = Lampa.Storage.field('player_iptv') || Lampa.Storage.field('player') || 'inner';
+                var lampaPlayer = Lampa.Storage.field('player') || Lampa.Storage.field('player_iptv') || 'inner';
                 Lampa.Player.runas(lampaPlayer);
             }
         }
@@ -380,16 +466,17 @@
         }
 
         if (source.type === '1tv_api') {
-            var network = new Lampa.Reguest();
-            if (onStatusChange) onStatusChange('Получение ссылки эфира с stream.1tv.ru...');
+            if (onStatusChange) onStatusChange('Получение ссылки эфира и токена с stream.1tv.ru...');
             Lampa.Noty.show('Подключение к ' + source.title + '...');
 
             resolveOneTvStream(
-                network,
                 source.channel,
                 source.fallbackChannel,
-                function (finalUrl) {
-                    if (onStatusChange) onStatusChange('Эфир готов (' + modeLabel + ') · ' + tz.shortTime + ' ' + tz.label);
+                source.format || 'hls',
+                function (finalUrl, infoLabel) {
+                    if (onStatusChange) {
+                        onStatusChange('Эфир готов [' + infoLabel + '] · ' + modeLabel + ' · ' + tz.shortTime + ' ' + tz.label);
+                    }
                     launchPlayer(titleWithTz, finalUrl, source.headers);
                 },
                 function (errText) {
@@ -470,7 +557,7 @@
                         '<div class="fc-utc4__logo">' + ICON_SVG + '</div>' +
                         '<div>' +
                             '<div class="fc-utc4__title">Первый канал (UTC' + tzSign + tzOffset + ')</div>' +
-                            '<div class="fc-utc4__subtitle">Прямой эфир · Выберите поток или настройте свою M3U8-ссылку</div>' +
+                            '<div class="fc-utc4__subtitle">Прямой эфир · Если 1tv.ru выдаёт 403 (геоблок РФ), выберите «Европа HD» или «Резерв»</div>' +
                             '<div class="fc-utc4__player-pill"></div>' +
                         '</div>' +
                     '</div>' +
@@ -482,7 +569,7 @@
                 '</div>'
             );
 
-            hero.find('.fc-utc4__player-pill').text('Плеер: ' + playerLabel);
+            hero.find('.fc-utc4__player-pill').text('Плеер: ' + playerLabel + ' · v' + PLUGIN_VERSION);
             clockEl = hero.find('.fc-utc4__clock');
             dateEl = hero.find('.fc-utc4__date');
             mskEl = hero.find('.fc-utc4__msk');
@@ -543,7 +630,7 @@
             btnCustomUrl.on('hover:enter', function () {
                 if (Lampa.Input && typeof Lampa.Input.edit === 'function') {
                     Lampa.Input.edit({
-                        title: 'Ссылка на поток Первого канала (.m3u8)',
+                        title: 'Ссылка на поток Первого канала (.m3u8 / .mpd)',
                         value: getCustomUrl(),
                         free: true,
                         nosave: true
@@ -552,9 +639,9 @@
                         Lampa.Storage.set(STORAGE_KEYS.customUrl, cleaned);
                         if (cleaned) {
                             Lampa.Storage.set(STORAGE_KEYS.source, 'custom');
-                            Lampa.Noty.show('Ссылка M3U8 сохранена');
+                            Lampa.Noty.show('Ссылка сохранена');
                         } else {
-                            Lampa.Noty.show('Ссылка M3U8 очищена');
+                            Lampa.Noty.show('Ссылка очищена');
                         }
                         buildUI();
                         Lampa.Controller.toggle('content');
@@ -581,7 +668,7 @@
             actions.append(btnSettings);
 
             if (isAndroidEnv()) {
-                var btnSelectDdd = $('<div class="fc-utc4__btn selector">Выбрать плеер Android (DDD)</div>');
+                var btnSelectDdd = $('<div class="fc-utc4__btn selector">Сбросить выбор плеера Android</div>');
                 btnSelectDdd.on('hover:focus', function () {
                     lastFocus = btnSelectDdd[0];
                     scroll.update(btnSelectDdd, true);
@@ -684,11 +771,14 @@
                 name: STORAGE_KEYS.source,
                 type: 'select',
                 values: {
-                    orbit_plus_4: 'Первый канал HD (+4 Орбита, 1tv.ru)',
-                    orbit_plus_1: 'Первый канал HD (UTC+4 / МСК+1, 1tv.ru)',
+                    orbit_plus_4: 'Первый канал HD (+4 Орбита · HLS, 1tv.ru)',
+                    orbit_plus_4_dash: 'Первый канал HD (+4 Орбита · DASH / DDD)',
                     msk: 'Первый канал HD (Москва / МСК, 1tv.ru)',
-                    ge_1tv: 'Первый канал Грузия (1TV.ge, UTC+4)',
-                    custom: 'Свой поток (M3U8)'
+                    europa_hd: 'Первый канал Европа HD (1080p, без геоблока)',
+                    open_ru_1: 'Первый канал (открытый резерв #1)',
+                    open_ru_2: 'Первый канал (открытый резерв #2)',
+                    ge_1tv: 'Первый канал Грузия (1TV.ge · UTC+4)',
+                    custom: 'Свой поток (M3U8 / MPD)'
                 },
                 default: 'orbit_plus_4'
             },
@@ -745,7 +835,7 @@
                 default: ''
             },
             field: {
-                name: 'Своя ссылка M3U8 / HLS',
+                name: 'Своя ссылка M3U8 / MPD',
                 description: 'Прямой URL потока Первого канала (+4 / UTC+4), если нужен собственный источник'
             }
         });
@@ -770,8 +860,7 @@
                 name: STORAGE_KEYS.player,
                 type: 'select',
                 values: {
-                    ddd: 'DDD Video Player (Android — основной плеер)',
-                    ddd_iptv: 'DDD Video Player (Android — отдельный ТВ-плеер)',
+                    ddd: 'DDD Video Player (Android)',
                     auto: 'Авто (как в настройках Lampa)',
                     inner: 'Встроенный плеер Lampa'
                 },
@@ -779,7 +868,7 @@
             },
             field: {
                 name: 'Плеер для эфира',
-                description: 'На Android по умолчанию открывается через DDD Video Player с передачей заголовков и плейлиста'
+                description: 'На Android по умолчанию открывается через основной внешний плеер (DDD Video Player)'
             }
         });
     }
